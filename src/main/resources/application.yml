@@ -1,0 +1,139 @@
+server:
+  port: 8080
+  # Trust X-Forwarded-* from the infra in front of this gateway (load balancer /
+  # ingress) so exchange.getRequest().getRemoteAddress() is the real client IP,
+  # not the proxy's — the rate limiter's IP fallback key depends on this.
+  forward-headers-strategy: framework
+
+spring:
+  application:
+    name: api-gateway
+  cloud:
+    gateway:
+      # Spring Cloud Gateway 5.x (2025.x train) ships two separate
+      # implementations, each with its own config prefix:
+      #   spring.cloud.gateway.server.webflux.*  -> reactive (Netty), this project
+      #   spring.cloud.gateway.server.webmvc.*   -> servlet (Tomcat), NOT used here
+      server:
+        webflux:
+          routes:
+            - id: auth-service
+              uri: ${AUTH_SERVICE_URL:http://localhost:8081}
+              predicates:
+                - Path=/api/v1/auth/**
+              metadata:
+                connect-timeout: 2000
+                response-timeout: 5000
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: authServiceCircuitBreaker
+                    fallbackUri: forward:/fallback/auth-service
+            - id: wallet-service
+              uri: ${WALLET_SERVICE_URL:http://localhost:8082}
+              predicates:
+                - Path=/api/v1/wallets/**
+              metadata:
+                connect-timeout: 2000
+                response-timeout: 5000
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: walletServiceCircuitBreaker
+                    fallbackUri: forward:/fallback/wallet-service
+            - id: payment-service
+              uri: ${PAYMENT_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/payments/**
+              metadata:
+                connect-timeout: 2000
+                response-timeout: 5000
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: paymentServiceCircuitBreaker
+                    fallbackUri: forward:/fallback/payment-service
+            - id: notification-service
+              uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
+              predicates:
+                - Path=/api/v1/notifications/**
+              metadata:
+                connect-timeout: 2000
+                response-timeout: 5000
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: notificationServiceCircuitBreaker
+                    fallbackUri: forward:/fallback/notification-service
+          # No StripPrefix filters: downstream services already expose the
+          # exact /api/v1/... paths shown above, so requests are forwarded as-is.
+          globalcors:
+            add-to-simple-url-handler-mapping: true
+            cors-configurations:
+              '[/**]':
+                allowedOrigins: ${ALLOWED_ORIGINS:http://localhost:3000}
+                allowedMethods: [GET, POST, PUT, PATCH, DELETE, OPTIONS]
+                allowedHeaders: '*'
+                # allowCredentials=true requires a concrete, non-wildcard origin list.
+                # Browsers themselves reject the "*" + credentials combination, and
+                # honoring it server-side would let any origin read authenticated
+                # responses via a spoofed Origin header — a credential-leaking CORS
+                # misconfiguration, not just a spec violation.
+                allowCredentials: true
+                maxAge: 3600
+
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+
+resilience4j:
+  circuitbreaker:
+    configs:
+      default:
+        sliding-window-size: 20
+        failure-rate-threshold: 50
+        wait-duration-in-open-state: 10s
+        permitted-number-of-calls-in-half-open-state: 5
+        automatic-transition-from-open-to-half-open-enabled: true
+  timelimiter:
+    configs:
+      default:
+        # Matches the per-route response-timeout above so the circuit breaker's
+        # own call timeout isn't the thing that trips first.
+        timeout-duration: 5s
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health, info, metrics, prometheus, gateway
+  endpoint:
+    gateway:
+      access: read-only
+    health:
+      probes:
+        # Exposes /actuator/health/liveness and /actuator/health/readiness,
+        # used by the Dockerfile HEALTHCHECK and by a container orchestrator.
+        enabled: true
+
+payflow:
+  jwt:
+    # Same env var, same dev fallback, as auth-service/wallet-service/payment-service/
+    # notification-service — they all sign/verify with this one shared secret.
+    secret: ${JWT_SECRET:dev-secret-change-me-this-must-be-at-least-32-bytes-long}
+  gateway:
+    rate-limiting:
+      enabled: ${RATE_LIMITING_ENABLED:true}
+      replenish-rate: 20
+      burst-capacity: 40
+    security:
+      public-paths:
+        - /api/v1/auth/register
+        - /api/v1/auth/login
+        - /api/v1/auth/refresh
+        - /actuator/health
+        - /actuator/health/**
+        - /v3/api-docs/**
+        - /swagger-ui/**
+        - /swagger-ui.html

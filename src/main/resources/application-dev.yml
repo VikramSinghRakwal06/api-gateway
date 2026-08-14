@@ -1,0 +1,20 @@
+payflow:
+  gateway:
+    rate-limiting:
+      # Off by default locally so a developer doesn't need Redis running just to
+      # hit the gateway; RATE_LIMITING_ENABLED=true still overrides this.
+      enabled: ${RATE_LIMITING_ENABLED:false}
+
+logging:
+  level:
+    com.payflow.gateway: ${LOG_LEVEL:DEBUG}
+    org.springframework.cloud.gateway: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    health:
+      show-details: always
