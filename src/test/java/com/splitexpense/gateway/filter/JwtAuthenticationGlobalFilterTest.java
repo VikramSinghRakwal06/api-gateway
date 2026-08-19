@@ -1,7 +1,7 @@
-package com.payflow.gateway.filter;
+package com.splitexpense.gateway.filter;
 
-import com.payflow.gateway.config.GatewaySecurityProperties;
-import com.payflow.gateway.security.JwtValidator;
+import com.splitexpense.gateway.config.GatewaySecurityProperties;
+import com.splitexpense.gateway.security.JwtValidator;
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
 import org.junit.jupiter.api.BeforeEach;
@@ -42,7 +42,7 @@ class JwtAuthenticationGlobalFilterTest {
     @Test
     void validTokenPassesThrough() {
         String token = token(Duration.ofMinutes(5));
-        MockServerWebExchange exchange = exchangeFor("/api/v1/wallets/me", token);
+        MockServerWebExchange exchange = exchangeFor("/api/v1/groups/me", token);
         AtomicBoolean chainInvoked = new AtomicBoolean(false);
 
         StepVerifier.create(filter.filter(exchange, recordingChain(chainInvoked))).verifyComplete();
@@ -54,7 +54,7 @@ class JwtAuthenticationGlobalFilterTest {
 
     @Test
     void missingTokenReturns401() {
-        MockServerHttpRequest request = MockServerHttpRequest.get("/api/v1/wallets/me").build();
+        MockServerHttpRequest request = MockServerHttpRequest.get("/api/v1/groups/me").build();
         MockServerWebExchange exchange = MockServerWebExchange.from(request);
         AtomicBoolean chainInvoked = new AtomicBoolean(false);
 
@@ -67,7 +67,7 @@ class JwtAuthenticationGlobalFilterTest {
     @Test
     void expiredTokenReturns401() {
         String token = token(Duration.ofMinutes(-5));
-        MockServerWebExchange exchange = exchangeFor("/api/v1/wallets/me", token);
+        MockServerWebExchange exchange = exchangeFor("/api/v1/groups/me", token);
         AtomicBoolean chainInvoked = new AtomicBoolean(false);
 
         StepVerifier.create(filter.filter(exchange, recordingChain(chainInvoked))).verifyComplete();

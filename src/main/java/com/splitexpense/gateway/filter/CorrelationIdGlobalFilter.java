@@ -1,4 +1,4 @@
-package com.payflow.gateway.filter;
+package com.splitexpense.gateway.filter;
 
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;

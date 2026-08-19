@@ -1,6 +1,6 @@
-package com.payflow.gateway.config;
+package com.splitexpense.gateway.config;
 
-import com.payflow.gateway.filter.JwtAuthenticationGlobalFilter;
+import com.splitexpense.gateway.filter.JwtAuthenticationGlobalFilter;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
 import org.springframework.stereotype.Component;
 import org.springframework.web.server.ServerWebExchange;

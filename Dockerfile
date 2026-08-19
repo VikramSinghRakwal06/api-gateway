@@ -14,11 +14,11 @@ RUN mvn -B clean package -DskipTests
 FROM eclipse-temurin:21-jre-alpine AS runtime
 WORKDIR /app
 
-RUN addgroup -S payflow && adduser -S payflow -G payflow
+RUN addgroup -S splitexpense && adduser -S splitexpense -G splitexpense
 
 COPY --from=build /build/target/api-gateway-*.jar app.jar
-RUN chown payflow:payflow app.jar
-USER payflow
+RUN chown splitexpense:splitexpense app.jar
+USER splitexpense
 
 EXPOSE 8080
 

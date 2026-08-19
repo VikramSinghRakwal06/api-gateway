@@ -1,4 +1,4 @@
-package com.payflow.gateway.exception;
+package com.splitexpense.gateway.exception;
 
 import tools.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;

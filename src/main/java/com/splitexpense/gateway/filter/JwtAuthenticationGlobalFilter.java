@@ -1,9 +1,9 @@
-package com.payflow.gateway.filter;
+package com.splitexpense.gateway.filter;
 
 import tools.jackson.databind.ObjectMapper;
-import com.payflow.gateway.config.GatewaySecurityProperties;
-import com.payflow.gateway.exception.ErrorResponse;
-import com.payflow.gateway.security.JwtValidator;
+import com.splitexpense.gateway.config.GatewaySecurityProperties;
+import com.splitexpense.gateway.exception.ErrorResponse;
+import com.splitexpense.gateway.security.JwtValidator;
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.JwtException;
 import io.jsonwebtoken.Jws;
@@ -25,7 +25,7 @@ import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 
 /**
- * Validates the shared PayFlow JWT at the edge before a request reaches any
+ * Validates the shared SplitExpense JWT at the edge before a request reaches any
  * downstream service.
  *
  * <h2>Flow</h2>
@@ -35,7 +35,7 @@ import java.time.Instant;
  *   <li>Every other request must carry {@code Authorization: Bearer <token>}.
  *       A missing or malformed header short-circuits with 401.</li>
  *   <li>The token's signature and expiry are verified against the shared
- *       {@code payflow.jwt.secret}. An invalid or expired token short-circuits
+ *       {@code splitexpense.jwt.secret}. An invalid or expired token short-circuits
  *       with 401 — the request never reaches the route.</li>
  *   <li>On success, the resolved user id ({@code uid} claim) is stashed as an
  *       exchange attribute (used later for rate-limit keying), and the
@@ -48,14 +48,14 @@ import java.time.Instant;
  * downstream service must never assume a request already passed authentication
  * just because it arrived through the gateway — the gateway could be
  * bypassed by a misconfigured network path, skipped in a test environment, or
- * simply have a bug. Every PayFlow service validates the token again itself.
+ * simply have a bug. Every SplitExpense service validates the token again itself.
  */
 @Component
 @RequiredArgsConstructor
 public class JwtAuthenticationGlobalFilter implements GlobalFilter, Ordered {
 
     /** Exchange attribute holding the authenticated user's id, when present. */
-    public static final String USER_ID_ATTRIBUTE = "payflow.userId";
+    public static final String USER_ID_ATTRIBUTE = "splitexpense.userId";
 
     private static final AntPathMatcher PATH_MATCHER = new AntPathMatcher();
     private static final String BEARER_PREFIX = "Bearer ";

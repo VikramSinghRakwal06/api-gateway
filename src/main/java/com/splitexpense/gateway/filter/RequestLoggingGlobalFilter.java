@@ -1,4 +1,4 @@
-package com.payflow.gateway.filter;
+package com.splitexpense.gateway.filter;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;

@@ -1,8 +1,8 @@
-package com.payflow.gateway.filter;
+package com.splitexpense.gateway.filter;
 
 import tools.jackson.databind.ObjectMapper;
-import com.payflow.gateway.config.RateLimitingProperties;
-import com.payflow.gateway.exception.ErrorResponse;
+import com.splitexpense.gateway.config.RateLimitingProperties;
+import com.splitexpense.gateway.exception.ErrorResponse;
 import org.springframework.cloud.gateway.filter.GatewayFilterChain;
 import org.springframework.cloud.gateway.filter.GlobalFilter;
 import org.springframework.cloud.gateway.filter.ratelimit.KeyResolver;
@@ -21,8 +21,8 @@ import java.time.Instant;
 
 /**
  * Applies the built-in {@link RedisRateLimiter} — replenishRate/burstCapacity
- * from {@code payflow.gateway.rate-limiting.*} — to every request, keyed by
- * {@link com.payflow.gateway.config.RateLimiterKeyResolver}.
+ * from {@code splitexpense.gateway.rate-limiting.*} — to every request, keyed by
+ * {@link com.splitexpense.gateway.config.RateLimiterKeyResolver}.
  *
  * <p>{@link RedisRateLimiter#isAllowed(String, String)} only serves a routeId it
  * already has a {@link RedisRateLimiter.Config} for; normally that's populated
@@ -41,7 +41,7 @@ import java.time.Instant;
 @Component
 public class RateLimitingGlobalFilter implements GlobalFilter, Ordered {
 
-    private static final String RATE_LIMITER_ID = "payflow-gateway";
+    private static final String RATE_LIMITER_ID = "splitexpense-gateway";
 
     private final RedisRateLimiter redisRateLimiter;
     private final KeyResolver keyResolver;

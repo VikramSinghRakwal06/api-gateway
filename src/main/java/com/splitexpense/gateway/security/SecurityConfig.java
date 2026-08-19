@@ -1,4 +1,4 @@
-package com.payflow.gateway.security;
+package com.splitexpense.gateway.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
@@ -17,7 +17,7 @@ import org.springframework.security.web.server.SecurityWebFilterChain;
  * servlet-style blocking filter would stall the Netty event loop if they were.
  *
  * <p>Actual JWT verification happens in
- * {@link com.payflow.gateway.filter.JwtAuthenticationGlobalFilter}, a Spring
+ * {@link com.splitexpense.gateway.filter.JwtAuthenticationGlobalFilter}, a Spring
  * Cloud Gateway {@code GlobalFilter} — not Spring Security's own
  * authentication filter chain. This chain exists only to switch off Spring
  * Security's servlet-oriented defaults (form login, HTTP basic, CSRF) that

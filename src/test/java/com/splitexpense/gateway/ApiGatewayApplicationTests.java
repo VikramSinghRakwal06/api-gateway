@@ -1,4 +1,4 @@
-package com.payflow.gateway;
+package com.splitexpense.gateway;
 
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.SpringBootTest;

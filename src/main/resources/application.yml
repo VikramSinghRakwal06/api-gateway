@@ -29,30 +29,44 @@ spring:
                   args:
                     name: authServiceCircuitBreaker
                     fallbackUri: forward:/fallback/auth-service
-            - id: wallet-service
-              uri: ${WALLET_SERVICE_URL:http://localhost:8082}
+            - id: group-service
+              uri: ${GROUP_SERVICE_URL:http://localhost:8082}
               predicates:
-                - Path=/api/v1/wallets/**
+                - Path=/api/v1/groups/**
               metadata:
                 connect-timeout: 2000
                 response-timeout: 5000
               filters:
                 - name: CircuitBreaker
                   args:
-                    name: walletServiceCircuitBreaker
-                    fallbackUri: forward:/fallback/wallet-service
-            - id: payment-service
-              uri: ${PAYMENT_SERVICE_URL:http://localhost:8083}
+                    name: groupServiceCircuitBreaker
+                    fallbackUri: forward:/fallback/group-service
+            - id: expense-service
+              uri: ${EXPENSE_SERVICE_URL:http://localhost:8083}
               predicates:
-                - Path=/api/v1/payments/**
+                - Path=/api/v1/expenses/**
               metadata:
                 connect-timeout: 2000
                 response-timeout: 5000
               filters:
                 - name: CircuitBreaker
                   args:
-                    name: paymentServiceCircuitBreaker
-                    fallbackUri: forward:/fallback/payment-service
+                    name: expenseServiceCircuitBreaker
+                    fallbackUri: forward:/fallback/expense-service
+            # Same target as expense-service above, but a distinct route: settlements are
+            # a separate path prefix on the same service, not a sub-resource of expenses.
+            - id: settlement-service
+              uri: ${EXPENSE_SERVICE_URL:http://localhost:8083}
+              predicates:
+                - Path=/api/v1/settlements/**
+              metadata:
+                connect-timeout: 2000
+                response-timeout: 5000
+              filters:
+                - name: CircuitBreaker
+                  args:
+                    name: expenseServiceCircuitBreaker
+                    fallbackUri: forward:/fallback/expense-service
             - id: notification-service
               uri: ${NOTIFICATION_SERVICE_URL:http://localhost:8084}
               predicates:
@@ -117,9 +131,9 @@ management:
         # used by the Dockerfile HEALTHCHECK and by a container orchestrator.
         enabled: true
 
-payflow:
+splitexpense:
   jwt:
-    # Same env var, same dev fallback, as auth-service/wallet-service/payment-service/
+    # Same env var, same dev fallback, as auth-service/group-service/expense-service/
     # notification-service — they all sign/verify with this one shared secret.
     secret: ${JWT_SECRET:dev-secret-change-me-this-must-be-at-least-32-bytes-long}
   gateway:

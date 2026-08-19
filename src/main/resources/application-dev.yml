@@ -1,4 +1,4 @@
-payflow:
+splitexpense:
   gateway:
     rate-limiting:
       # Off by default locally so a developer doesn't need Redis running just to
@@ -7,7 +7,7 @@ payflow:
 
 logging:
   level:
-    com.payflow.gateway: ${LOG_LEVEL:DEBUG}
+    com.splitexpense.gateway: ${LOG_LEVEL:DEBUG}
     org.springframework.cloud.gateway: DEBUG
 
 management:

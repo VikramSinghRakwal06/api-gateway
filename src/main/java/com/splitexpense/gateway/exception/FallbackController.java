@@ -1,4 +1,4 @@
-package com.payflow.gateway.exception;
+package com.splitexpense.gateway.exception;
 
 import org.springframework.cloud.gateway.support.ServerWebExchangeUtils;
 import org.springframework.http.HttpStatus;

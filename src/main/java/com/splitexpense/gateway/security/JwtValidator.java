@@ -1,4 +1,4 @@
-package com.payflow.gateway.security;
+package com.splitexpense.gateway.security;
 
 import io.jsonwebtoken.Claims;
 import io.jsonwebtoken.Jws;
@@ -11,14 +11,14 @@ import javax.crypto.SecretKey;
 import java.nio.charset.StandardCharsets;
 
 /**
- * Verifies the shared PayFlow JWT signing key. Every service on the platform
- * (auth, wallet, payment, notification) trusts the same {@code payflow.jwt.secret},
+ * Verifies the shared SplitExpense JWT signing key. Every service on the platform
+ * (auth, group, expense, notification) trusts the same {@code splitexpense.jwt.secret},
  * so a token minted by auth-service verifies here with no network call back to it.
  *
  * <p>Only signature and expiry are checked here — issuer/claim-level checks are
  * each service's own concern. This is deliberately a fast edge check, not a full
  * authorization decision; see the class Javadoc on
- * {@link com.payflow.gateway.filter.JwtAuthenticationGlobalFilter} for why every
+ * {@link com.splitexpense.gateway.filter.JwtAuthenticationGlobalFilter} for why every
  * service still validates independently.
  */
 @Component
@@ -32,11 +32,11 @@ public class JwtValidator {
 
     private final SecretKey signingKey;
 
-    public JwtValidator(@Value("${payflow.jwt.secret}") String secret) {
+    public JwtValidator(@Value("${splitexpense.jwt.secret}") String secret) {
         byte[] secretBytes = secret.getBytes(StandardCharsets.UTF_8);
         if (secretBytes.length < MINIMUM_SECRET_BYTES) {
             throw new IllegalArgumentException(
-                    "payflow.jwt.secret must be at least " + MINIMUM_SECRET_BYTES + " bytes for HS256 signing");
+                    "splitexpense.jwt.secret must be at least " + MINIMUM_SECRET_BYTES + " bytes for HS256 signing");
         }
         this.signingKey = Keys.hmacShaKeyFor(secretBytes);
     }

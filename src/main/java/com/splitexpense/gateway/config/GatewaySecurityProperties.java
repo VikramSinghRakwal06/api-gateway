@@ -1,9 +1,9 @@
-package com.payflow.gateway.config;
+package com.splitexpense.gateway.config;
 
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 import java.util.List;
 
-@ConfigurationProperties(prefix = "payflow.gateway.security")
+@ConfigurationProperties(prefix = "splitexpense.gateway.security")
 public record GatewaySecurityProperties(List<String> publicPaths) {
 }

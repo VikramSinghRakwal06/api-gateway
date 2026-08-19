@@ -1,7 +1,7 @@
 logging:
   level:
     root: WARN
-    com.payflow.gateway: ${LOG_LEVEL:INFO}
+    com.splitexpense.gateway: ${LOG_LEVEL:INFO}
 
 management:
   endpoints:
