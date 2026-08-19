@@ -1,11 +1,11 @@
-# PayFlow — api-gateway
+# SplitExpense — api-gateway
 
-The single public entry point for the PayFlow platform. Routes requests to the four
-backend services and validates JWTs at the edge before anything reaches them. Holds no
-database and no state of its own.
+The single public entry point for the SplitExpense platform. Routes requests to the
+five backend services and validates JWTs at the edge before anything reaches them.
+Holds no database and no state of its own.
 
-- **Java 21**, **Spring Boot 4.1.0** (Spring Cloud Gateway 5, WebFlux/Netty — reactive,
-  not the servlet stack)
+- **Java 21**, **Spring Boot 4.1.0** (Spring Cloud Gateway 2025.1.2, WebFlux/Netty —
+  reactive, not the servlet stack)
 - **Redis**, used only for the request-rate-limiter token buckets
 - **Port 8080**
 
@@ -16,14 +16,36 @@ database and no state of its own.
 | Service              | Path prefix                | Default URI             | Env var                    |
 |-----------------------|-----------------------------|--------------------------|------------------------------|
 | auth-service           | `/api/v1/auth/**`           | `http://localhost:8081` | `AUTH_SERVICE_URL`           |
-| wallet-service          | `/api/v1/wallets/**`        | `http://localhost:8082` | `WALLET_SERVICE_URL`         |
-| payment-service         | `/api/v1/payments/**`       | `http://localhost:8083` | `PAYMENT_SERVICE_URL`        |
+| group-service           | `/api/v1/groups/**`         | `http://localhost:8082` | `GROUP_SERVICE_URL`          |
+| expense-service         | `/api/v1/expenses/**`       | `http://localhost:8083` | `EXPENSE_SERVICE_URL`        |
+| expense-service (settlements) | `/api/v1/settlements/**` | `http://localhost:8083` | `EXPENSE_SERVICE_URL`  |
 | notification-service    | `/api/v1/notifications/**`  | `http://localhost:8084` | `NOTIFICATION_SERVICE_URL`   |
+
+Settlements are a separate route from expenses even though both resolve to
+expense-service — they're a distinct path prefix, not a sub-resource of expenses, so
+each gets its own route id and circuit breaker.
 
 No path is rewritten — each downstream service already exposes the exact path shown
 above, so the gateway forwards requests unchanged. Each route also carries a 2s connect
 / 5s response timeout and a Resilience4j circuit breaker that falls back to a clean 503
-JSON body if the service is unreachable, too slow, or its breaker is open.
+JSON body (`FallbackController`) if the service is unreachable, too slow, or its breaker
+is open:
+
+```json
+{
+  "timestamp": "2026-08-18T09:12:03.441Z",
+  "status": 503,
+  "error": "Service Unavailable",
+  "message": "expense-service is temporarily unavailable, please try again shortly",
+  "path": "/api/v1/expenses/me"
+}
+```
+
+The breaker uses a 20-call sliding window, trips at a 50% failure rate, and probes again
+after 10s (5 trial calls in half-open state) — configured under `resilience4j.circuitbreaker`
+in `application.yml`, one instance per route id (`authServiceCircuitBreaker`,
+`groupServiceCircuitBreaker`, `expenseServiceCircuitBreaker`,
+`notificationServiceCircuitBreaker`).
 
 ## Running it
 
@@ -49,16 +71,16 @@ that's not `localhost`.
 ### Docker
 
 ```bash
-docker build -t payflow/api-gateway:latest .
+docker build -t splitexpense/api-gateway:latest .
 
 docker run --rm -p 8080:8080 \
   -e AUTH_SERVICE_URL=http://auth-service:8081 \
-  -e WALLET_SERVICE_URL=http://wallet-service:8082 \
-  -e PAYMENT_SERVICE_URL=http://payment-service:8083 \
+  -e GROUP_SERVICE_URL=http://group-service:8082 \
+  -e EXPENSE_SERVICE_URL=http://expense-service:8083 \
   -e NOTIFICATION_SERVICE_URL=http://notification-service:8084 \
   -e JWT_SECRET="$(openssl rand -base64 48)" \
   -e REDIS_HOST=redis \
-  payflow/api-gateway:latest
+  splitexpense/api-gateway:latest
 ```
 
 ## Environment variables
@@ -66,20 +88,25 @@ docker run --rm -p 8080:8080 \
 | Variable                | Default (dev)                                                  | Purpose                                                        |
 |--------------------------|------------------------------------------------------------------|-------------------------------------------------------------------|
 | `AUTH_SERVICE_URL`         | `http://localhost:8081`                                          | auth-service base URL                                             |
-| `WALLET_SERVICE_URL`        | `http://localhost:8082`                                          | wallet-service base URL                                           |
-| `PAYMENT_SERVICE_URL`       | `http://localhost:8083`                                          | payment-service base URL                                          |
+| `GROUP_SERVICE_URL`         | `http://localhost:8082`                                          | group-service base URL                                            |
+| `EXPENSE_SERVICE_URL`       | `http://localhost:8083`                                          | expense-service base URL (both expenses and settlements routes)   |
 | `NOTIFICATION_SERVICE_URL`  | `http://localhost:8084`                                          | notification-service base URL                                     |
-| `JWT_SECRET`                | `dev-secret-change-me-this-must-be-at-least-32-bytes-long`       | HMAC key shared with every other PayFlow service — must match     |
+| `JWT_SECRET`                | `dev-secret-change-me-this-must-be-at-least-32-bytes-long`       | HMAC key shared with every other SplitExpense service — must match |
 | `ALLOWED_ORIGINS`           | `http://localhost:3000`                                          | CORS allowed origin(s), comma-separated                           |
 | `REDIS_HOST`                | `localhost`                                                       | Redis host backing the rate limiter                               |
 | `REDIS_PORT`                | `6379`                                                            | Redis port                                                        |
-| `RATE_LIMITING_ENABLED`     | `false` on `dev`, `true` otherwise                                | Kill switch for the Redis rate limiter                            |
-| `LOG_LEVEL`                 | `DEBUG` on `dev`, `INFO` on `prod`                                | `com.payflow.gateway` package log level                           |
+| `RATE_LIMITING_ENABLED`     | `false` on `dev`, `true` otherwise                                | Kill switch for the Redis rate limiter (20 req/s replenish, burst 40) |
+| `LOG_LEVEL`                 | `DEBUG` on `dev`, `INFO` on `prod`                                | `com.splitexpense.gateway` package log level                      |
 | `SPRING_PROFILES_ACTIVE`    | *(none — `dev` fallbacks apply either way)*                       | `dev` or `prod`                                                   |
 
 `JWT_SECRET` in particular must be byte-for-byte identical to the value used by
-auth-service, wallet-service, payment-service, and notification-service — it's one
-shared HMAC-SHA key, not four independent ones.
+auth-service, group-service, expense-service, and notification-service — it's one
+shared HMAC-SHA key, not five independent ones.
+
+Public paths — reachable with no `Authorization` header at all — are fixed in
+`application.yml` under `splitexpense.gateway.security.public-paths`: registration,
+login, refresh, health checks, and the OpenAPI/Swagger endpoints. Everything else
+requires a valid access token.
 
 ## Why JWT is validated twice
 
